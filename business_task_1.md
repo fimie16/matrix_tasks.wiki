@@ -300,7 +300,7 @@ updated_at | TIMESTAMP | Дата и время последнего обнов�
 ![ER_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/ER_ver_1.png)
 [Исходный код ER_plant_uml_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/ER_ver_1)
 
-~Можно еще добавить взаимодействие с банками~
+*Можно еще добавить взаимодействие с банками*
 
 ## Архитектура системы
 ### Context C4
@@ -308,12 +308,12 @@ updated_at | TIMESTAMP | Дата и время последнего обнов�
 [Исходный текст: с4_контекст](https://github.com/fimie16/matrix_tasks/blob/main/%D1%814_Context_ver_1)
 
 ### C4_Container
-![C4_Container_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/C4_Container_ver_1)
+![C4_Container_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/C4_Container_ver_1.png)
 [Исходный текст: C4_Container](https://github.com/fimie16/matrix_tasks/blob/main/C4_Container_ver_1)
 
 ## Описание взаимодействия компонентов системы
 ### SD_1
-[SD_Оформление_заказа_1](https://github.com/fimie16/matrix_tasks/blob/main/SD_%D0%9E%D1%84%D0%BE%D1%80%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5%20%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0.png)
+![SD_Оформление_заказа_1](https://github.com/fimie16/matrix_tasks/blob/main/SD_1.png)
 [Исходный текст: SD_Оформление_заказа_1](https://github.com/fimie16/matrix_tasks/blob/main/SD_%D0%9E%D1%84%D0%BE%D1%80%D0%BC%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5_%D0%B7%D0%B0%D0%BA%D0%B0%D0%B7%D0%B0_1)
 
 ### SD_2
