@@ -24,14 +24,14 @@ GraphQL API для мобильного банкинга. Система буд�
 scalar Decimal
 
 type Query {
-  # Профиль пользователя
+ Профиль пользователя
   me: User
   
-  # Счета
+ Счета
   accounts: [Account!]!
   account(id: ID!): Account
   
-  # Транзакции
+  Транзакции
   transactions(
     accountId: ID!
     fromDate: DateTime
@@ -40,16 +40,16 @@ type Query {
     offset: Int
   ): TransactionConnection!
   
-  # Получение курсов валют
+  Получение курсов валют
   exchangeRates: [ExchangeRate!]!
 }
 
 type Mutation {
-  # Аутентификация
+  Аутентификация
   login(username: String!, password: String!): AuthPayload
   logout: Boolean
   
-  # Переводы
+  Переводы
   transfer(
     fromAccountId: ID!
     toAccountId: ID!
@@ -58,20 +58,20 @@ type Mutation {
     description: String
   ): TransferResult!
   
-  # Управление профилем
+ Управление профилем
   updateProfile(input: ProfileInput!): User
   changePassword(oldPassword: String!, newPassword: String!): Boolean
 }
 
 type Subscription {
-  # Уведомления
+  Уведомления
   notifications: Notification!
   
-  # Обновления баланса
+  Обновления баланса
   balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
 }
 
-# Типы данных
+Типы данных
 type User {
   id: ID!
   firstName: String!
@@ -162,7 +162,7 @@ type AccountBalanceUpdate {
   updatedAt: DateTime!
 }
 
-# Входные данные
+Входные данные
 input ProfileInput {
   firstName: String
   lastName: String
@@ -170,7 +170,7 @@ input ProfileInput {
   phone: String
 }
 
-# Результаты операций
+Результаты операций
 type AuthPayload {
   token: String!
   user: User!
@@ -182,7 +182,7 @@ type TransferResult {
   transaction: Transaction
 }
 
-# Ошибки
+Ошибки
 interface Error {
   message: String!
 }
