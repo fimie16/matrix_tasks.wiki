@@ -20,18 +20,26 @@
 GraphQL API для мобильного банкинга. Система будет включать функционал для клиентов банка: просмотр счетов, переводы, история операций, уведомления и управление профилем.
 
 #### SDL
-`scalar DateTime
+# GraphQL API для банковского приложения
+
+## Контекст
+Давайте разработаем GraphQL API для мобильного банкинга. Система будет включать функционал для клиентов банка: просмотр счетов, переводы, история операций, уведомления и управление профилем.
+
+## Схема GraphQL (SDL)
+
+```graphql
+scalar DateTime
 scalar Decimal
 
 type Query {
- Профиль пользователя
+  # Профиль пользователя
   me: User
   
- Счета
+  # Счета
   accounts: [Account!]!
   account(id: ID!): Account
   
-  Транзакции
+  # Транзакции
   transactions(
     accountId: ID!
     fromDate: DateTime
@@ -40,16 +48,16 @@ type Query {
     offset: Int
   ): TransactionConnection!
   
-  Получение курсов валют
+  # Получение курсов валют
   exchangeRates: [ExchangeRate!]!
 }
 
 type Mutation {
-  Аутентификация
+  # Аутентификация
   login(username: String!, password: String!): AuthPayload
   logout: Boolean
   
-  Переводы
+  # Переводы
   transfer(
     fromAccountId: ID!
     toAccountId: ID!
@@ -57,21 +65,21 @@ type Mutation {
     currency: String!
     description: String
   ): TransferResult!
-  
- Управление профилем
+
+  # Управление профилем
   updateProfile(input: ProfileInput!): User
   changePassword(oldPassword: String!, newPassword: String!): Boolean
 }
 
 type Subscription {
-  Уведомления
+  # Уведомления
   notifications: Notification!
   
-  Обновления баланса
+  # Обновления баланса
   balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
 }
 
-Типы данных
+  # Типы данных
 type User {
   id: ID!
   firstName: String!
@@ -162,7 +170,7 @@ type AccountBalanceUpdate {
   updatedAt: DateTime!
 }
 
-Входные данные
+**Входные данные**
 input ProfileInput {
   firstName: String
   lastName: String
@@ -170,7 +178,7 @@ input ProfileInput {
   phone: String
 }
 
-Результаты операций
+**Результаты операций**
 type AuthPayload {
   token: String!
   user: User!
@@ -182,7 +190,7 @@ type TransferResult {
   transaction: Transaction
 }
 
-Ошибки
+  # Ошибки
 interface Error {
   message: String!
 }
@@ -218,7 +226,95 @@ type TransactionError implements Error {
   code: String!
 }
 
-union TransferError = InsufficientFundsError | AccountNotFoundError | TransactionError`
+union TransferError = InsufficientFundsError | AccountNotFoundError | TransactionError
+```
+
+## Возможные ошибки
+
+1. **Ошибки аутентификации**:
+   - Неверные учетные данные (AuthenticationError)
+   - Истекший токен доступа
+   - Недостаточно прав для операции
+
+2. **Ошибки валидации**:
+   - Неверный формат данных (ValidationError)
+   - Обязательные поля не заполнены
+   - Неверный формат email/телефона
+
+3. **Ошибки переводов**:
+   - Недостаточно средств (InsufficientFundsError)
+   - Счет не найден (AccountNotFoundError)
+   - Одинаковые счета для перевода
+   - Превышен лимит перевода
+   - Неподдерживаемая валюта
+
+4. **Ошибки запросов**:
+   - Счет не принадлежит пользователю
+   - Период для выписки слишком большой
+   - Превышен лимит запрашиваемых транзакций
+
+5. **Системные ошибки**:
+   - Временная недоступность сервиса
+   - Ошибка обработки транзакции (TransactionError)
+   - Технические работы
+
+#### Примеры запросов
+
+```graphql
+**Получение информации о пользователе и счетах**
+query GetUserData {
+  me {
+    firstName
+    lastName
+    email
+  }
+  accounts {
+    id
+    number
+    balance
+    currency
+  }
+}
+
+**Выполнение перевода**
+mutation MakeTransfer {
+  transfer(
+    fromAccountId: "acc123"
+    toAccountId: "acc456"
+    amount: 100.50
+    currency: "USD"
+    description: "За обед"
+  ) {
+    success
+    message
+    transaction {
+      id
+      date
+      status
+    }
+    ... on TransferError {
+      message
+      ... on InsufficientFundsError {
+        availableBalance
+        requestedAmount
+      }
+    }
+  }
+}
+
+**Подписка на уведомления**
+subscription WatchNotifications {
+  notifications {
+    id
+    type
+    title
+    message
+    date
+  }
+}
+```
+
+Эта схема предоставляет полный набор операций для мобильного банкинга с обработкой ошибок и возможностью реальных обновлений через подписки.
 
 #### Примеры запросов
 ##### Получение информации о пользователе и счетах
