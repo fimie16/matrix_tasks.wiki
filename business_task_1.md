@@ -475,7 +475,7 @@
 | `updated_at`      | `TIMESTAMP`          | Дата и время последнего обновления.       |
 
 ### ER-диаграмма
-![ER_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/er2.png)
+![ER_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/erd3.png)
 [Исходный код ER_plant_uml_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/ER_ver_1)
 
 ## Архитектура системы
