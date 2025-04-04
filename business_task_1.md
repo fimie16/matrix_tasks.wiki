@@ -480,11 +480,11 @@
 
 ## Архитектура системы
 ### Context C4
-![C4_context_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/c4_Context_ver_1.png)
+![C4_context_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%BA%D1%81%D1%822.png)
 [Исходный текст: с4_контекст](https://github.com/fimie16/matrix_tasks/blob/main/%D1%814_Context_ver_1)
 
 ### C4_Container
-![C4_Container_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/C4_Container_ver_1.png)
+![C4_Container_ver_1](https://github.com/fimie16/matrix_tasks/blob/main/%D0%BA%D0%BE%D0%BD%D1%82%D0%B5%D0%B9%D0%BD%D0%B5%D1%80%D1%8B2.png)
 [Исходный текст: C4_Container](https://github.com/fimie16/matrix_tasks/blob/main/C4_Container_ver_1)
 
 ## Описание взаимодействия компонентов системы
