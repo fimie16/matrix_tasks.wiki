@@ -318,12 +318,12 @@ message GetOrderStatusRequest {
 message GetOrderStatusResponse {
   OrderStatus status = 1;
   optional Driver driver = 2;
-  optional GeoPoint driver_location = 3; // Текущее местоположение водителя
+  optional GeoPoint driver_location = 3; 
 }
 
 message CancelOrderRequest {
   string order_id = 1;
-  string reason = 2; // "Передумал", "Ждал слишком долго"
+  string reason = 2; 
 }
 
 message CancelOrderResponse {
@@ -404,7 +404,7 @@ public class TaxiClient {
         CreateOrderRequest request = CreateOrderRequest.newBuilder()
                 .setUserId("user_123")
                 .setPickupAddress(pickupAddress)
-                .setDestinationAddress(...) // аналогично
+                .setDestinationAddress(...) 
                 .setPaymentMethodId("card_123")
                 .build();
 
