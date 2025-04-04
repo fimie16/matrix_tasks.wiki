@@ -166,32 +166,35 @@ type Subscription {
 - Опишите, как будет происходить передача данных через WebSocket, как будет обрабатываться подключение и отключение пользователей.
 - Создайте описание событий, которые могут быть отправлены клиентам через WebSocket.
 
-_Пример_:
-`{
- "event": "order_created",
- "data": {
- "order_id": "123",
- "status": "pending"
- }
-}`
-
 WebSocket API для банковского приложения для взаимодействия в чате со службой поддержки.
 Шаги взаимодействия:
 1. Клиент  устанавливает соединение с сервером, переходя с https на wss по определенному URL.
 1.1. Клиент передает JWT-токен в параметрах подключения chat?token=<JWT_ACCESS_TOKEN>.
-К примеру, ```javascript this.socket = new WebSocket(`wss://api.bank.com/support/chat?token=${this.token}`);```
-1.2. Клиент отправляет join_chat, подключаясь к серверу и общается в  формате JSON: ```JSON { "event": "join_chat", "data": { "userId": "user_123" } }```
+К примеру, 
+```javascript 
+this.socket = new WebSocket(`wss://api.bank.com/support/chat?token=${this.token}`);
+```
+1.2. Клиент отправляет join_chat, подключаясь к серверу и общается в  формате JSON: 
+```json 
+{ "event": "join_chat", "data": { "userId": "user_123" } }
+```
 
 ```javascript 
       this.socket.onopen = () => {
       console.log("WebSocket подключён");
       this.reconnectAttempts = 0;
       this.joinChat();
-    };```
+    };
+```
 Получает chat_joined с chatId и данными специалиста службы поддержки.
 
-2. Сервер проверяет токен и при успехе подключается к клиенту: { "event": "chat_joined", "data": { "chatId": "chat_789", "agent": { "name": "Анна" } } }
-```javascript const wss = new WebSocketServer({ port: 8080 });
+2. Сервер проверяет токен и при успехе подключается к клиенту: 
+```json 
+{ "event": "chat_joined", "data": { "chatId": "chat_789", "agent": { "name": "Анна" } } }
+```
+
+```javascript 
+const wss = new WebSocketServer({ port: 8080 });
 wss.on("connection", (ws, req) => {
   const token = new URL(req.url!, "ws://localhost").searchParams.get("token"); //получает и проверяет токен
   if (!token || !verifyToken(token)) {
@@ -204,32 +207,28 @@ const activeChats = new Map<string, WebSocket>(); //добавляет чат в
 
 3. Сервер получает сообщение от клиента, далее ищет свободного специалиста и подключает его к чату.
 Отправляет клиенту уведомление при успешной обработке.
-// Клиент → серверу
-{
-  "event": "send_message",
-  "data": { "text": "Не могу войти в аккаунт!" }
-}
-
-// Сервер → клиенту (подтверждение доставки)
+```json 
 {
   "event": "message_delivered",
   "data": { "messageId": "msg_123" }
 }
-
-// Сервер → клиенту (ответ агента)
+```
+```json
 {
   "event": "new_message",
   "data": {
     "id": "msg_456",
-    "text": "Проверьте логин и пароль.",
+    "text": "...",
     "sender": "agent",
     "timestamp": "2024-05-20T12:00:00Z"
   }
 }
+```
 
 4. При закрытии вкладки сервер удаляет чат из activeChats, отправляет уведомление клиенту.
-```JSON 
-{ "event": "chat_ended", "data": { "reason": "Решён" } } ```
+```json 
+{ "event": "chat_ended", "data": { "reason": "Решён" } } 
+```
 Если соединение разорвалось (например, потеря сети) обе стороны пытаются восстановить соединение (если токен жив).
 При нормальном закрытии клиент отправляет:
    ```json
@@ -238,7 +237,8 @@ const activeChats = new Map<string, WebSocket>(); //добавляет чат в
      "data": {
        "reason": "USER_INITIATED"
      }
-   }```
+   }
+```
 
 # 3. gRPC:
 ## Задача
@@ -254,316 +254,228 @@ const activeChats = new Map<string, WebSocket>(); //добавляет чат в
 - Определите gRPC сервисы и методы.
 - Опишите структуру запросов и ответов (например, для получения информации о заказах, создания пользователя).
 
-_Пример_:
-`syntax = "proto3";
-service OrderService {
- rpc GetOrder (OrderRequest) returns (OrderResponse);
-}
-message OrderRequest {
- string order_id = 1;
-}
-message OrderResponse {
- string order_id = 1;
- string status = 2;
-}`
+gRpc api для взаимодействия 2 сервисов: TaxiOrderService - клиентский сервис заказа такси, DriverService - сервис поиска ближайшего свободного такси.
 
-gRPC API для банковской системы
-## Контекст
-Разработаем gRPC API для взаимодействия микросервисов внутри банковской системы. Основные сервисы будут включать: `UserService`, `AccountService`, `TransactionService`, `NotificationService` и `FraudDetectionService`.
-
-## Архитектура сервисов
-1. **UserService** - управление пользователями и аутентификация
-2. **AccountService** - управление банковскими счетами
-3. **TransactionService** - обработка финансовых операций
-4. **NotificationService** - управление уведомлениями
-5. **FraudDetectionService** - мониторинг подозрительной активности
-
-## Прото-файлы (`bank.proto`)
+## Протофайл taxi.proto
 ```protobuf
 syntax = "proto3";
 
-package bank;
+package taxi.v1;
+option go_package = "gen/taxi/v1;taxiv1";
 
-import "google/protobuf/timestamp.proto";
-import "google/protobuf/empty.proto";
-
-option java_multiple_files = true;
-option java_package = "com.bank.grpc";
-option java_outer_classname = "BankProto";
-
-// Общие сообщения
-message DecimalValue {
-  int64 units = 1;
-  sfixed32 nanos = 2;
+message GeoPoint {
+  double latitude = 1;
+  double longitude = 2;
 }
 
-message User {
+message Address {
+  string display_name = 1; // "ул. Ленина, 10"
+  GeoPoint location = 2;
+}
+
+message Driver {
   string id = 1;
-  string first_name = 2;
-  string last_name = 3;
-  string email = 4;
-  string phone = 5;
-  google.protobuf.Timestamp created_at = 6;
+  string name = 2;
+  string car_model = 3;
+  string license_plate = 4;
+  GeoPoint current_location = 5;
 }
 
-message Account {
-  string id = 1;
-  string user_id = 2;
-  string number = 3;
-  AccountType type = 4;
-  string currency = 5;
-  DecimalValue balance = 6;
-  DecimalValue available_balance = 7;
-  google.protobuf.Timestamp created_at = 8;
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_SEARCHING = 1; // Поиск водителя
+  ORDER_STATUS_DRIVER_FOUND = 2; // Водитель назначен
+  ORDER_STATUS_ON_THE_WAY = 3; // Водитель едет к клиенту
+  ORDER_STATUS_IN_PROGRESS = 4; // Поездка началась
+  ORDER_STATUS_COMPLETED = 5; // Поездка завершена
+  ORDER_STATUS_CANCELLED = 6; // Отменён
 }
 
-enum AccountType {
-  CURRENT = 0;
-  SAVINGS = 1;
-  CREDIT = 2;
-  DEPOSIT = 3;
+service TaxiOrderService {
+  rpc CreateOrder (CreateOrderRequest) returns (CreateOrderResponse);
+  rpc GetOrderStatus (GetOrderStatusRequest) returns (GetOrderStatusResponse);
+  rpc CancelOrder (CancelOrderRequest) returns (CancelOrderResponse);
+  rpc StreamOrderStatus (StreamOrderStatusRequest) returns (stream OrderStatusUpdate);
 }
 
-message Transaction {
-  string id = 1;
-  string from_account_id = 2;
-  string to_account_id = 3;
-  DecimalValue amount = 4;
-  string currency = 5;
-  TransactionType type = 6;
-  string description = 7;
-  google.protobuf.Timestamp date = 8;
-  TransactionStatus status = 9;
-}
-
-enum TransactionType {
-  TRANSFER = 0;
-  PAYMENT = 1;
-  DEPOSIT = 2;
-  WITHDRAWAL = 3;
-  FEE = 4;
-  INTEREST = 5;
-}
-
-enum TransactionStatus {
-  PENDING = 0;
-  COMPLETED = 1;
-  FAILED = 2;
-  CANCELLED = 3;
-}
-
-// Сервис пользователей
-service UserService {
-  rpc GetUser (GetUserRequest) returns (User);
-  rpc CreateUser (CreateUserRequest) returns (User);
-  rpc UpdateUser (UpdateUserRequest) returns (User);
-  rpc Authenticate (AuthRequest) returns (AuthResponse);
-}
-
-message GetUserRequest {
+message CreateOrderRequest {
   string user_id = 1;
+  Address pickup_address = 2; // Откуда
+  Address destination_address = 3; // Куда
+  string payment_method_id = 4; // Карта/наличные
 }
 
-message CreateUserRequest {
-  string first_name = 1;
-  string last_name = 2;
-  string email = 3;
-  string phone = 4;
-  string password = 5;
+message CreateOrderResponse {
+  string order_id = 1;
+  OrderStatus status = 2;
+  optional Driver assigned_driver = 3; // Будет заполнен, если водитель найден
 }
 
-message UpdateUserRequest {
-  string user_id = 1;
-  optional string first_name = 2;
-  optional string last_name = 3;
-  optional string email = 4;
-  optional string phone = 5;
+message GetOrderStatusRequest {
+  string order_id = 1;
 }
 
-message AuthRequest {
-  string email = 1;
-  string password = 2;
+message GetOrderStatusResponse {
+  OrderStatus status = 1;
+  optional Driver driver = 2;
+  optional GeoPoint driver_location = 3; // Текущее местоположение водителя
 }
 
-message AuthResponse {
-  string token = 1;
-  User user = 2;
+message CancelOrderRequest {
+  string order_id = 1;
+  string reason = 2; // "Передумал", "Ждал слишком долго"
 }
 
-// Сервис счетов
-service AccountService {
-  rpc GetAccount (GetAccountRequest) returns (Account);
-  rpc ListAccounts (ListAccountsRequest) returns (ListAccountsResponse);
-  rpc CreateAccount (CreateAccountRequest) returns (Account);
-  rpc UpdateAccountBalance (UpdateBalanceRequest) returns (Account);
+message CancelOrderResponse {
+  bool success = 1;
 }
 
-message GetAccountRequest {
-  string account_id = 1;
+message StreamOrderStatusRequest {
+  string order_id = 1;
 }
 
-message ListAccountsRequest {
-  string user_id = 1;
-  repeated AccountType types = 2;
+message OrderStatusUpdate {
+  OrderStatus status = 1;
+  optional Driver driver = 2;
+  optional GeoPoint driver_location = 3;
 }
 
-message ListAccountsResponse {
-  repeated Account accounts = 1;
+service DriverService {
+  rpc FindNearbyDrivers (FindNearbyDriversRequest) returns (FindNearbyDriversResponse);
+  rpc AssignOrder (AssignOrderRequest) returns (AssignOrderResponse);
+  rpc UpdateDriverLocation (UpdateDriverLocationRequest) returns (UpdateDriverLocationResponse);
 }
 
-message CreateAccountRequest {
-  string user_id = 1;
-  AccountType type = 2;
-  string currency = 3;
+message FindNearbyDriversRequest {
+  GeoPoint pickup_location = 1;
+  int32 max_distance_km = 2; // Радиус поиска (км)
+  int32 max_drivers = 3; // Макс. кол-во водителей в ответе
 }
 
-message UpdateBalanceRequest {
-  string account_id = 1;
-  DecimalValue amount = 2;
-  bool is_credit = 3; // true для увеличения, false для уменьшения
+message FindNearbyDriversResponse {
+  repeated Driver drivers = 1;
 }
 
-// Сервис транзакций
-service TransactionService {
-  rpc CreateTransaction (CreateTransactionRequest) returns (Transaction);
-  rpc GetTransaction (GetTransactionRequest) returns (Transaction);
-  rpc ListTransactions (ListTransactionsRequest) returns (ListTransactionsResponse);
-  rpc ProcessTransaction (ProcessTransactionRequest) returns (Transaction);
+message AssignOrderRequest {
+  string order_id = 1;
+  string driver_id = 2;
 }
 
-message CreateTransactionRequest {
-  string from_account_id = 1;
-  string to_account_id = 2;
-  DecimalValue amount = 3;
-  string currency = 4;
-  string description = 5;
+message AssignOrderResponse {
+  bool success = 1;
 }
 
-message GetTransactionRequest {
-  string transaction_id = 1;
+message UpdateDriverLocationRequest {
+  string driver_id = 1;
+  GeoPoint location = 2;
 }
 
-message ListTransactionsRequest {
-  string account_id = 1;
-  google.protobuf.Timestamp from_date = 2;
-  google.protobuf.Timestamp to_date = 3;
-  int32 limit = 4;
-  int32 offset = 5;
-}
-
-message ListTransactionsResponse {
-  repeated Transaction transactions = 1;
-  int32 total_count = 2;
-}
-
-message ProcessTransactionRequest {
-  string transaction_id = 1;
-  bool approve = 2;
-  string reason = 3;
-}
-
-// Сервис уведомлений
-service NotificationService {
-  rpc SendNotification (NotificationRequest) returns (google.protobuf.Empty);
-  rpc GetUserNotifications (GetNotificationsRequest) returns (GetNotificationsResponse);
-}
-
-message NotificationRequest {
-  string user_id = 1;
-  string title = 2;
-  string message = 3;
-  NotificationType type = 4;
-  bool is_critical = 5;
-}
-
-enum NotificationType {
-  TRANSACTION = 0;
-  SECURITY = 1;
-  PROMOTION = 2;
-  SYSTEM = 3;
-}
-
-message GetNotificationsRequest {
-  string user_id = 1;
-  bool unread_only = 2;
-  int32 limit = 3;
-}
-
-message GetNotificationsResponse {
-  repeated Notification notifications = 1;
-}
-
-message Notification {
-  string id = 1;
-  string user_id = 2;
-  string title = 3;
-  string message = 4;
-  NotificationType type = 5;
-  bool is_read = 6;
-  google.protobuf.Timestamp created_at = 7;
-}
-
-// Сервис мониторинга мошенничества
-service FraudDetectionService {
-  rpc AnalyzeTransaction (TransactionAnalysisRequest) returns (TransactionAnalysisResponse);
-  rpc ReportSuspiciousActivity (SuspiciousActivityRequest) returns (google.protobuf.Empty);
-}
-
-message TransactionAnalysisRequest {
-  Transaction transaction = 1;
-  User user = 2;
-  Account account = 3;
-}
-
-message TransactionAnalysisResponse {
-  bool is_suspicious = 1;
-  float risk_score = 2;
-  repeated string reasons = 3;
-  bool should_block = 4;
-}
-
-message SuspiciousActivityRequest {
-  string user_id = 1;
-  string activity_type = 2;
-  string description = 3;
-  google.protobuf.Timestamp occurred_at = 4;
-  map<string, string> metadata = 5;
+message UpdateDriverLocationResponse {
+  bool success = 1;
 }
 ```
 
-## Взаимодействие сервисов
-### Типичный сценарий перевода средств
-1. **API Gateway** получает запрос на перевод и вызывает:
-   ```grpc
-   rpc CreateTransaction (CreateTransactionRequest) returns (Transaction);
-   ```
-   в `TransactionService`
+Примеры вызовов
+1. Клиент создаёт заказ (gRPC-запрос)
+```java
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
+import taxi.v1.*;
 
-2. `TransactionService`:
-   - Проверяет счета через `AccountService.GetAccount`
-   - Проверяет пользователя через `UserService.GetUser`
-   - Анализирует транзакцию через `FraudDetectionService.AnalyzeTransaction`
+public class TaxiClient {
+    public static void main(String[] args) {
+        ManagedChannel channel = ManagedChannelBuilder.forAddress("localhost", 50051)
+                .usePlaintext()
+                .build();
 
-3. При успешных проверках:
-   - Обновляет балансы через `AccountService.UpdateAccountBalance`
-   - Отправляет уведомления через `NotificationService.SendNotification`
+        TaxiOrderServiceGrpc.TaxiOrderServiceBlockingStub taxiClient = 
+                TaxiOrderServiceGrpc.newBlockingStub(channel);
 
-4. Возвращает результат клиенту
+        GeoPoint pickupLocation = GeoPoint.newBuilder()
+                .setLatitude(55.751244)
+                .setLongitude(37.618423)
+                .build();
 
-### Обработка ошибок
-Каждый gRPC метод возвращает стандартные статусы:
-- `OK` (0) - успех
-- `INVALID_ARGUMENT` (3) - невалидные данные
-- `NOT_FOUND` (5) - объект не найден
-- `PERMISSION_DENIED` (7) - нет прав
-- `FAILED_PRECONDITION` (9) - например, недостаточно средств
-- `INTERNAL` (13) - серверная ошибка
+        Address pickupAddress = Address.newBuilder()
+                .setDisplayName("ул. Пушкина, 10")
+                .setLocation(pickupLocation)
+                .build();
 
-## Оптимизации
-1. **Deadlines**: Клиенты должны устанавливать разумные таймауты
-   ```java
-   stub.withDeadlineAfter(3000, TimeUnit.MILLISECONDS).getUser(request);
-   ```
-2. **Retry Policy**: Для идемпотентных операций настраивается политика повторов
-3. **Load Balancing**: Используется gRPC client-side load balancing
-4. **Метрики**: Все вызовы инструментируются для сбора метрик (latency, error rate)
+        CreateOrderRequest request = CreateOrderRequest.newBuilder()
+                .setUserId("user_123")
+                .setPickupAddress(pickupAddress)
+                .setDestinationAddress(...) // аналогично
+                .setPaymentMethodId("card_123")
+                .build();
+
+        CreateOrderResponse response = taxiClient.createOrder(request);
+        System.out.println("Order created. ID: " + response.getOrderId());
+        System.out.println("Status: " + response.getStatus());
+       
+        channel.shutdown();
+    }
+}
+```
+
+2. Сервис водителей ищет ближайшие свободные машины
+```java
+import io.grpc.ManagedChannel;
+import io.grpc.ManagedChannelBuilder;
+import taxi.v1.*;
+
+public class DriverServiceClient {
+    public static void main(String[] args) {
+        ManagedChannel channel = ManagedChannelBuilder.forAddress("driver-service", 50052)
+                .usePlaintext()
+                .build();
+
+        DriverServiceGrpc.DriverServiceBlockingStub driverClient = 
+                DriverServiceGrpc.newBlockingStub(channel);
+
+        GeoPoint location = GeoPoint.newBuilder()
+                .setLatitude(55.751244)
+                .setLongitude(37.618423)
+                .build();
+
+        FindNearbyDriversRequest request = FindNearbyDriversRequest.newBuilder()
+                .setPickupLocation(location)
+                .setMaxDistanceKm(5)
+                .setMaxDrivers(3)
+                .build();
+
+        FindNearbyDriversResponse response = driverClient.findNearbyDrivers(request);
+        System.out.println("Found drivers: " + response.getDriversList());
+        
+        channel.shutdown();
+    }
+}
+```
+1.3. Стриминг статуса заказа (клиентская часть)
+```java
+TaxiOrderServiceGrpc.TaxiOrderServiceStub asyncStub = 
+        TaxiOrderServiceGrpc.newStub(channel);
+
+StreamOrderStatusRequest request = StreamOrderStatusRequest.newBuilder()
+        .setOrderId("order_123")
+        .build();
+
+asyncStub.streamOrderStatus(request, new StreamObserver<OrderStatusUpdate>() {
+    @Override
+    public void onNext(OrderStatusUpdate update) {
+        System.out.println("Status update: " + update.getStatus());
+        if (update.hasDriver()) {
+            System.out.println("Driver: " + update.getDriver().getName());
+        }
+    }
+
+    @Override
+    public void onError(Throwable t) {
+        System.err.println("Error in streaming: " + t.getMessage());
+    }
+
+    @Override
+    public void onCompleted() {
+        System.out.println("Streaming completed");
+    }
+});
+```
