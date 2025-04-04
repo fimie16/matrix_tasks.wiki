@@ -18,73 +18,29 @@
 
 ## Задание:
 - Составьте схему GraphQL для этих операций (используйте SDL – Schema Definition Language).
-GraphQL API для мобильного банкинга. Система будет включать функционал для клиентов банка: просмотр счетов, переводы, история операций, уведомления и управление профилем.
 
 ### SDL
-GraphQL API для банковского приложения. Система будет включать функционал для клиентов банка: просмотр счетов, переводы, история операций, уведомления и управление профилем.
+GraphQL API для банковского приложения (просмотр счетов, переводы, история операций, уведомления и управление профилем).
 
 ```graphql
-scalar DateTime
-scalar Decimal
+scalar DateTime #кастомные пользовательские типы: для представления даты и времени
+scalar Decimal #для точных десятичных вычислений
 
-type Query {
-  # Профиль пользователя
-  me: User
-  
-  # Счета
-  accounts: [Account!]!
-  account(id: ID!): Account
-  
-  # Транзакции
-  transactions(
-    accountId: ID!
-    fromDate: DateTime
-    toDate: DateTime
-    limit: Int
-    offset: Int
-  ): TransactionConnection!
-  
-  # Получение курсов валют
-  exchangeRates: [ExchangeRate!]!
-}
-
-type Mutation {
-  # Аутентификация
-  login(username: String!, password: String!): AuthPayload
-  logout: Boolean
-  
-  # Переводы
-  transfer(
-    fromAccountId: ID!
-    toAccountId: ID!
-    amount: Decimal!
-    currency: String!
-    description: String
-  ): TransferResult!
-
-  # Управление профилем
-  updateProfile(input: ProfileInput!): User
-  changePassword(oldPassword: String!, newPassword: String!): Boolean
-}
-
-type Subscription {
-  # Уведомления
-  notifications: Notification!
-  
-  # Обновления баланса
-  balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
-}
-
-  # Типы данных
 type User {
   id: ID!
   firstName: String!
   lastName: String!
+  age: Int!
+  education: String
+  workplace: String
   email: String!
-  phone: String
-  createdAt: DateTime!
-  lastLogin: DateTime
-}
+  phone: String!
+  address: String!
+  registration address: String
+  isMarried: Boolean!
+  hasChildren: Boolean!
+  isTwoFactorEnabled: Boolean!
+ }
 
 type Account {
   id: ID!
@@ -95,13 +51,13 @@ type Account {
   balance: Decimal!
   availableBalance: Decimal!
   createdAt: DateTime!
+  transactions: [Transaction!]!
 }
 
 enum AccountType {
-  CURRENT
-  SAVINGS
   CREDIT
   DEPOSIT
+  SAVINGS
 }
 
 type Transaction {
@@ -117,11 +73,9 @@ type Transaction {
 }
 
 enum TransactionType {
-  TRANSFER
+  WITHDRAWAL
   PAYMENT
   DEPOSIT
-  WITHDRAWAL
-  FEE
   INTEREST
 }
 
@@ -132,17 +86,6 @@ enum TransactionStatus {
   CANCELLED
 }
 
-type TransactionConnection {
-  totalCount: Int!
-  nodes: [Transaction!]!
-}
-
-type ExchangeRate {
-  fromCurrency: String!
-  toCurrency: String!
-  rate: Decimal!
-  lastUpdated: DateTime!
-}
 
 type Notification {
   id: ID!
@@ -152,77 +95,43 @@ type Notification {
   date: DateTime!
   read: Boolean!
 }
-
-enum NotificationType {
-  TRANSACTION
-  SECURITY
-  PROMOTION
-  SYSTEM
+type Query {
+  me: User! 
+  currentAccount(id: ID!): CurrentAccount #получение счета по ID
+  currentAccounts: [CurrentAccount!]! #все счета User
+  transactionsHistory(
+    currentAccountId: ID!
+    fromDateTime: DateTime
+    toDateTime: DateTime
+    type: AccountType!
+    limit: Int
+    offset: Int
+  ): TransactionConnection!
 }
 
-type AccountBalanceUpdate {
-  accountId: ID!
-  newBalance: Decimal!
-  updatedAt: DateTime!
+type Mutation {
+  updateProfile(input: ProfileUpdateInput!): User!
+  changePassword(currentPassword: String!, newPassword: String!): Boolean!
+  enableTwoFactorAuth: Boolean!
+  register(input: UserRegisterInput!): AuthPayload!
+  login(email: String!, password: String!): AuthPayload!
+  logout: Boolean!
+  refreshToken(refreshToken: String!): AuthPayload!
+  createAccount(currency: Currency!): Account!
+  closeAccount(accountId: ID!): Boolean!
+  transfer(input: TransferInput!): Transaction!
+  withdraw(accountId: ID!, amount: Decimal!): Transaction!
+  deposit(accountId: ID!, amount: Decimal!): Transaction!
+  markNotificationAsRead(id: ID!): Notification!
+  deleteNotification(id: ID!): Boolean!
 }
 
-  # Входные данные
-input ProfileInput {
-  firstName: String
-  lastName: String
-  email: String
-  phone: String
+type Subscription {
+  transactionProcessed(accountId: ID!): Transaction!
+  notifications: Notification!
+  balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
+  authAlert: AuthAlertEvent
 }
-
-  # Результаты операций
-type AuthPayload {
-  token: String!
-  user: User!
-}
-
-type TransferResult {
-  success: Boolean!
-  message: String
-  transaction: Transaction
-}
-
-  # Ошибки
-interface Error {
-  message: String!
-}
-
-type AuthenticationError implements Error {
-  message: String!
-  code: String!
-}
-
-type ValidationError implements Error {
-  message: String!
-  fields: [FieldError!]!
-}
-
-type FieldError {
-  field: String!
-  message: String!
-}
-
-type InsufficientFundsError implements Error {
-  message: String!
-  availableBalance: Decimal!
-  requestedAmount: Decimal!
-}
-
-type AccountNotFoundError implements Error {
-  message: String!
-  accountId: ID!
-}
-
-type TransactionError implements Error {
-  message: String!
-  code: String!
-}
-
-union TransferError = InsufficientFundsError | AccountNotFoundError | TransactionError
 ```
 
 ### Возможные ошибки
@@ -231,79 +140,17 @@ union TransferError = InsufficientFundsError | AccountNotFoundError | Transactio
    - Истекший токен доступа
    - Недостаточно прав для операции
 2. **Ошибки валидации**:
-   - Неверный формат данных (ValidationError)
-   - Обязательные поля не заполнены
-   - Неверный формат email/телефона
+   - Неверный формат input-данных (ValidationError)
+   - Обязательные поля не заполнены (значения null там, где тип помечен знаком "!")
 3. **Ошибки переводов**:
-   - Недостаточно средств (InsufficientFundsError)
+   - Недостаточно средств
    - Счет не найден (AccountNotFoundError)
-   - Одинаковые счета для перевода
-   - Превышен лимит перевода
-   - Неподдерживаемая валюта
 4. **Ошибки запросов**:
    - Счет не принадлежит пользователю
-   - Период для выписки слишком большой
    - Превышен лимит запрашиваемых транзакций
 5. **Системные ошибки**:
-   - Временная недоступность сервиса
+   - Сервер недоступен
    - Ошибка обработки транзакции (TransactionError)
-   - Технические работы
-
-### Примеры запросов
-
-```graphql
-  # Получение информации о пользователе и счетах
-query GetUserData {
-  me {
-    firstName
-    lastName
-    email
-  }
-  accounts {
-    id
-    number
-    balance
-    currency
-  }
-}
-
-  # Выполнение перевода
-mutation MakeTransfer {
-  transfer(
-    fromAccountId: "acc123"
-    toAccountId: "acc456"
-    amount: 100.50
-    currency: "USD"
-    description: "За обед"
-  ) {
-    success
-    message
-    transaction {
-      id
-      date
-      status
-    }
-    ... on TransferError {
-      message
-      ... on InsufficientFundsError {
-        availableBalance
-        requestedAmount
-      }
-    }
-  }
-}
-
-  # Подписка на уведомления
-subscription WatchNotifications {
-  notifications {
-    id
-    type
-    title
-    message
-    date
-  }
-}
-```
 
 # WebSocket
 ## Задача
@@ -328,192 +175,70 @@ _Пример_:
  }
 }`
 
-WebSocket API для банковского приложения (дополнение к GraphQL)
-## Контекст
-Дополним нашу банковскую систему WebSocket соединениями для обработки событий в реальном времени. WebSocket будем использовать для критически важных уведомлений, которые требуют мгновенного отображения пользователю.
+WebSocket API для банковского приложения для взаимодействия в чате со службой поддержки.
+Шаги взаимодействия:
+1. Клиент  устанавливает соединение с сервером, переходя с https на wss по определенному URL.
+1.1. Клиент передает JWT-токен в параметрах подключения chat?token=<JWT_ACCESS_TOKEN>.
+К примеру, ```javascript this.socket = new WebSocket(`wss://api.bank.com/support/chat?token=${this.token}`);```
+1.2. Клиент отправляет join_chat, подключаясь к серверу и общается в  формате JSON: ```JSON { "event": "join_chat", "data": { "userId": "user_123" } }```
 
-## Протокол взаимодействия
-### 1. Подключение клиента
-- **URL соединения**: `wss://api.bank.example.com/ws` (secure WebSocket)
-- **Аутентификация**: 
-  - Клиент должен передать JWT-токен в параметрах подключения: `wss://api.bank.example.com/ws?token=<JWT>`
-  - Если токен невалидный/отсутствует - сервер немедленно разрывает соединение с кодом 4401 (Unauthorized)
+```javascript 
+      this.socket.onopen = () => {
+      console.log("WebSocket подключён");
+      this.reconnectAttempts = 0;
+      this.joinChat();
+    };```
+Получает chat_joined с chatId и данными специалиста службы поддержки.
 
-### 2. Формат сообщений
-Все сообщения передаются в формате JSON с единой структурой:
-```json
-{
-  "event": "тип_события",
-  "data": { ... },
-  "timestamp": "2023-11-20T12:00:00Z"
-}
+2. Сервер проверяет токен и при успехе подключается к клиенту: { "event": "chat_joined", "data": { "chatId": "chat_789", "agent": { "name": "Анна" } } }
+```javascript const wss = new WebSocketServer({ port: 8080 });
+wss.on("connection", (ws, req) => {
+  const token = new URL(req.url!, "ws://localhost").searchParams.get("token"); //получает и проверяет токен
+  if (!token || !verifyToken(token)) {
+    ws.close(4401, "Unauthorized"); //если верификация не пройдена - прокидывает ошибку
+    return;
+  }
+const activeChats = new Map<string, WebSocket>(); //добавляет чат в активные чаты
 ```
+При ошибке: закрывает соединение с кодом 4401.
 
-### 3. Основные события
-#### От сервера клиенту:
-1. **balance.update** - Изменение баланса счета
-   ```json
-   {
-     "event": "balance.update",
-     "data": {
-       "accountId": "acc123",
-       "newBalance": 1500.75,
-       "currency": "USD",
-       "changeAmount": -100.00,
-       "transactionId": "txn789"
-     },
-     "timestamp": "2023-11-20T12:00:00Z"
-   }
-   ```
+3. Сервер получает сообщение от клиента, далее ищет свободного специалиста и подключает его к чату.
+Отправляет клиенту уведомление при успешной обработке.
+// Клиент → серверу
+{
+  "event": "send_message",
+  "data": { "text": "Не могу войти в аккаунт!" }
+}
 
-2. **transaction.status** - Изменение статуса транзакции
-   ```json
-   {
-     "event": "transaction.status",
-     "data": {
-       "transactionId": "txn789",
-       "newStatus": "COMPLETED",
-       "oldStatus": "PENDING",
-       "reason": null
-     },
-     "timestamp": "2023-11-20T12:00:01Z"
-   }
-   ```
+// Сервер → клиенту (подтверждение доставки)
+{
+  "event": "message_delivered",
+  "data": { "messageId": "msg_123" }
+}
 
-3. **security.alert** - Важные уведомления безопасности
-   ```json
-   {
-     "event": "security.alert",
-     "data": {
-       "type": "SUSPICIOUS_LOGIN",
-       "message": "New login from device: iPhone 13 (Moscow, RU)",
-       "actionRequired": true,
-       "alertId": "alt123"
-     },
-     "timestamp": "2023-11-20T12:00:02Z"
-   }
-   ```
+// Сервер → клиенту (ответ агента)
+{
+  "event": "new_message",
+  "data": {
+    "id": "msg_456",
+    "text": "Проверьте логин и пароль.",
+    "sender": "agent",
+    "timestamp": "2024-05-20T12:00:00Z"
+  }
+}
 
-4. **system.notification** - Общие системные уведомления
-   ```json
-   {
-     "event": "system.notification",
-     "data": {
-       "title": "New bank feature",
-       "message": "We've added cryptocurrency support!",
-       "priority": "LOW",
-       "notificationId": "notif456"
-     },
-     "timestamp": "2023-11-20T12:00:03Z"
-   }
-   ```
-
-5. **connection.heartbeat** - Пинг для поддержания соединения
-   ```json
-   {
-     "event": "connection.heartbeat",
-     "data": {},
-     "timestamp": "2023-11-20T12:00:04Z"
-   }
-   ```
-
-#### От клиента серверу:
-1. **subscribe** - Подписка на определенные события
-   ```json
-   {
-     "event": "subscribe",
-     "data": {
-       "channels": ["balance", "transactions", "security"]
-     },
-     "timestamp": "2023-11-20T12:00:05Z"
-   }
-   ```
-
-2. **unsubscribe** - Отписка от событий
-   ```json
-   {
-     "event": "unsubscribe",
-     "data": {
-       "channels": ["transactions"]
-     },
-     "timestamp": "2023-11-20T12:00:06Z"
-   }
-   ```
-
-3. **heartbeat.ack** - Ответ на пинг
-   ```json
-   {
-     "event": "heartbeat.ack",
-     "data": {},
-     "timestamp": "2023-11-20T12:00:07Z"
-   }
-   ```
-
-## Управление подключениями
-
-### Подключение пользователя:
-1. Клиент устанавливает WebSocket соединение с JWT токеном
-2. Сервер проверяет токен и:
-   - При успехе: регистрирует соединение в Connection Pool
-   - При ошибке: закрывает соединение с кодом 4401
-3. Сервер отправляет приветственное сообщение с ID соединения
-
-### Отключение пользователя:
-1. При нормальном закрытии клиент отправляет:
+4. При закрытии вкладки сервер удаляет чат из activeChats, отправляет уведомление клиенту.
+```JSON 
+{ "event": "chat_ended", "data": { "reason": "Решён" } } ```
+Если соединение разорвалось (например, потеря сети) обе стороны пытаются восстановить соединение (если токен жив).
+При нормальном закрытии клиент отправляет:
    ```json
    {
      "event": "connection.close",
      "data": {
        "reason": "USER_INITIATED"
      }
-   }
-   ```
-2. Сервер удаляет соединение из Connection Pool
-3. При аварийном отключении сервер ждет 30 секунд перед удалением (на случай переподключения)
-
-### Поведение при ошибках:
-- При невалидном формате сообщения - сервер отправляет ошибку и закрывает соединение
-- При частых ошибках (более 5 в минуту) - временная блокировка соединения (5 мин)
-
-## Пример сценариев работы
-### Сценарий 1: Перевод средств
-1. Пользователь инициирует перевод через GraphQL
-2. Сервер через WebSocket отправляет:
-   - `transaction.status` (PENDING)
-   - `balance.update` (с новым балансом)
-3. После обработки транзакции:
-   - `transaction.status` (COMPLETED)
-
-### Сценарий 2: Подозрительная активность
-1. Система безопасности обнаруживает вход с нового устройства
-2. WebSocket рассылает всем активным сессиям пользователя:
-   ```json
-   {
-     "event": "security.alert",
-     "data": {
-       "type": "NEW_DEVICE",
-       "message": "New login from Chrome on Windows (Berlin, DE)",
-       "actionRequired": true
-     }
-   }
-   ```
-
-## Оптимизации и масштабирование
-1. **Компрессия сообщений**: Все сообщения сжимаются с помощью gzip
-2. **Кэширование**: Частые уведомления (курсы валют) кэшируются на 5 секунд
-3. **Шардирование**: Соединения распределяются по нодам по userID
-4. **Очередь сообщений**: Для оффлайн-пользователей сохраняются critical-уведомления (до 24 часов)
-
-## Отличие от GraphQL Subscriptions
-WebSocket в этой системе используется для:
-- Критически важных уведомлений (безопасность, баланс)
-- Событий, требующих мгновенной реакции
-- Широковещательных сообщений (обновления системы)
-
-GraphQL Subscriptions лучше подходят для:
-- Комплексных данных, требующих агрегации
-- Персональных уведомлений (не критичных по времени)
-- Ситуаций, когда нужна точная форма данных как в GraphQL
+   }```
 
 # 3. gRPC:
 ## Задача
