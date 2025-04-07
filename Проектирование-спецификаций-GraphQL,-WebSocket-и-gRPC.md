@@ -86,6 +86,25 @@ enum TransactionStatus {
   CANCELLED
 }
 
+enum Currency {
+  USD 
+  EUR 
+  GBP #Sterling
+  RUB 
+  JPY #Japanese yen
+  CNY #Renminbi
+  KWD #Kuwaiti Dinar
+  CHF #Swiss franc
+  TRY #Turkish lira
+  INR #Indian rupee
+}
+
+enum AuthAlertType {
+  NEW_DEVICE
+  SUSPICIOUS_LOGIN
+  PASSWORD_CHANGE
+  TWO_FACTOR_DISABLED
+}
 
 type Notification {
   id: ID!
@@ -95,6 +114,9 @@ type Notification {
   date: DateTime!
   read: Boolean!
 }
+
+
+
 type Query {
   me: User! 
   currentAccount(id: ID!): CurrentAccount #получение счета по ID
@@ -132,6 +154,7 @@ type Subscription {
   balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
   authAlert: AuthAlertEvent
 }
+
 ```
 
 ### Возможные ошибки
