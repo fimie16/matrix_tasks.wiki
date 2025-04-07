@@ -247,29 +247,6 @@ query GetUser {
     }
   }
 }
-```
-```grahpql
-query GetTransactions {
-  transactions(
-    accountId: "acc123",
-    first: 10,
-    after: "cursor123"
-  ) {
-    edges {
-      node {
-        id
-        amount
-        date
-      }
-      cursor
-    }
-    pageInfo {
-      hasNextPage
-      endPageCursor
-    }
-  }
-}
-```
 
 ### Возможные ошибки
 1. **Ошибки аутентификации**:
