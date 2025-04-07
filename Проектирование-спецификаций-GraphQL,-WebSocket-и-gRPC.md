@@ -37,10 +37,40 @@ type User {
   phone: String!
   address: String!
   registration address: String
-  isMarried: Boolean!
-  hasChildren: Boolean!
+  isMarried: Boolean
+  hasChildren: Boolean
   isTwoFactorEnabled: Boolean!
  }
+
+input ProfileUpdateInput {
+  firstName: String
+  lastName: String
+  age: Int
+  education: String
+  workplace: String
+  phone: String
+  address: String
+  registrationAddress: String
+  isMarried: Boolean
+  hasChildren: Boolean
+}
+
+input UserRegisterInput {
+  firstName: String!
+  lastName: String!
+  email: String!
+  age: Int!
+  password: String!
+  phone: String!
+  address: String!
+}
+
+input TransferInput {
+  fromAccountId: ID!
+  toAccountId: ID!
+  amount: Decimal!
+  currency: Currency!
+}
 
 type Account {
   id: ID!
@@ -72,6 +102,13 @@ type Transaction {
   status: TransactionStatus!
 }
 
+type AuthPayload {
+  user: User!
+  sessionId: ID!
+  token: String!
+  refreshToken: String!
+}
+
 enum TransactionType {
   WITHDRAWAL
   PAYMENT
@@ -101,8 +138,8 @@ enum Currency {
 
 enum AuthAlertType {
   NEW_DEVICE
-  SUSPICIOUS_LOGIN
-  PASSWORD_CHANGE
+  PASSWORD_CHANGED
+  TWO_FACTOR_ENABLED
   TWO_FACTOR_DISABLED
 }
 
@@ -115,7 +152,51 @@ type Notification {
   read: Boolean!
 }
 
+type AuthAlertEvent {
+  eventType: AuthAlertType!
+  message: String!
+  device: String
+  location: String
+  eventTimestamp: DateTime!
+}
 
+type AccountBalanceUpdate {
+  user: User! 
+  accountId: ID!
+  oldBalance: Decimal!
+  newBalance: Decimal!
+  updatedAt: DateTime!
+  balanceChange: Decimal!
+  lastTransactionId: ID
+  lastTransactionType: TransactionType
+  isOverdraft: Boolean!
+  isLimitExceeded: Boolean!
+}
+
+type Subscription {
+  transactionProcessed(accountId: ID!): Transaction!
+  notifications: Notification!
+  balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
+  authAlert: AuthAlertEvent
+}
+
+type TransactionEdge {
+  node: Transaction! #Инфор о транзакции (поля: id, amount, type...).
+  cursor: String!    #Уникальный идентификатор позиции в списке для пагинации
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startPageCursor: String
+  endPageCursor: String
+}
+
+type TransactionConnection {
+  edges: [TransactionEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
 
 type Query {
   me: User! 
@@ -129,6 +210,9 @@ type Query {
     limit: Int
     offset: Int
   ): TransactionConnection!
+  notifications(unreadOnly: Boolean = false): [Notification!]!
+  notification(id: ID!): Notification!
+  authAlerts: [AuthAlertEvent!]!
 }
 
 type Mutation {
@@ -147,14 +231,44 @@ type Mutation {
   markNotificationAsRead(id: ID!): Notification!
   deleteNotification(id: ID!): Boolean!
 }
-
-type Subscription {
-  transactionProcessed(accountId: ID!): Transaction!
-  notifications: Notification!
-  balanceChanged(accountIds: [ID!]!): AccountBalanceUpdate!
-  authAlert: AuthAlertEvent
+```
+###Примеры запросов
+```grphql
+query GetUser {
+  me {
+    id
+    firstName
+    lastName
+    email
+    accounts {
+      id
+      balance
+      currency
+    }
+  }
 }
-
+```
+```grahpql
+query GetTransactions {
+  transactions(
+    accountId: "acc123",
+    first: 10,
+    after: "cursor123"
+  ) {
+    edges {
+      node {
+        id
+        amount
+        date
+      }
+      cursor
+    }
+    pageInfo {
+      hasNextPage
+      endPageCursor
+    }
+  }
+}
 ```
 
 ### Возможные ошибки
